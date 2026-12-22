@@ -1,0 +1,7 @@
+name: long-running-tool
+agent_directory: app
+language: python
+base_template: adk_python
+framework: google-adk
+create_params:
+  root_agent_name: long_running_tool
