@@ -6,11 +6,7 @@ If something is missing, it writes the questions and interviews the supplier.
 ADK 1.x has one good way to do this: `LongRunningFunctionTool`. (`RequestInput` arrived in
 [ADK 2.0](../adk-2.0/README.md).) To run the demo, see the [main README](../README.md).
 
-> **[Diagram 2: the agent decides]**
-> A flowchart. Start: "Register Acme". Diamond: "Is anything missing?" (label it "the
-> model decides"). "No" goes to "register_supplier", then "Done". "Yes" goes to
-> "request_interview", then a pause symbol "waits for the person", then
-> "register_supplier", then "Done".
+![The model checks if anything is missing. If not, it calls register_supplier. If so, it calls request_interview, waits for the person, and then calls register_supplier.](../images/agent-decides.png)
 
 ## How it was built
 
@@ -71,11 +67,7 @@ app = App(..., plugins=[InterviewPlugin(PendingStore(database_url()))])
 
 It is a plugin so that it works however the agent was started: terminal, web UI or API.
 
-> **[Diagram 3: what is saved during the wait]**
-> A database cylinder with two tables. "sessions": session s_abc, with the events
-> "Register Acme" and "request_interview, call id adk-13b8". "pending_interviews": one row,
-> "interview 123, session s_abc, call adk-13b8, waiting". An arrow joins the two call ids.
-> Next to it, a greyed-out process: "nothing is running".
+![The database keeps two tables, sessions and pending_interviews. Both hold the same call id. No process is running.](../images/saved-during-the-wait.png)
 
 ### 5. Wake the agent up
 
@@ -88,13 +80,7 @@ types.FunctionResponse(id=call_id, name="request_interview", response=interview)
 
 The id is what matters: it tells ADK which call this answers.
 
-> **[Diagram 4: sequence of the pause and the resume]**
-> A sequence diagram with the lanes Agent, Database, InputLayer, Person. Agent to
-> InputLayer: "create_interview_request". InputLayer to Agent: "id and link". Agent to
-> Database: "save session and call id". A thick line across all lanes: "process ends, days
-> pass". Person to InputLayer: "answers". A new Agent process to InputLayer:
-> "get_interview_request". Database to Agent: "session and call id". Agent to itself: "run
-> with the FunctionResponse, register_supplier".
+![The agent creates the interview, saves the session and the call id, and sends the link. The process ends. After the person answers, a new process reads the answers, loads the session and resumes it with a FunctionResponse.](../images/pause-and-resume.png)
 
 ## Moving to ADK 2.x
 

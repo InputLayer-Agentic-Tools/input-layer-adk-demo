@@ -18,13 +18,7 @@ These demos connect the two. The scenario is always the same: **registering a su
 New project? Use ADK 2.x. The README of each version shows, step by step, how its demos
 were built.
 
-> **[Diagram 1: the whole cycle]**
-> Five boxes from left to right: "Your agent", "InputLayer", "Person", "InputLayer",
-> "Your agent". Arrows: (1) agent to InputLayer, "questions"; (2) InputLayer to agent,
-> dashed, "link"; (3) agent to person, "link, through your own channel"; (4) person to
-> InputLayer, "answers, days later"; (5) InputLayer to agent, "answers". Under the first
-> agent box, a moon and "process ends, session saved". Under the last one, a sun and
-> "same session continues".
+![The agent sends questions to InputLayer, gets a link and gives it to the person. The process ends. Days later the person answers, and InputLayer returns the answers to the same agent session.](images/interview-cycle.png)
 
 ## Run a demo
 
@@ -93,3 +87,7 @@ agent is resumed with `status: expired` and the answers of whoever finished.
 **Can the same answer resume the agent twice?** No. A session is reserved before it is
 resumed, so a repeated webhook does nothing. If the process dies halfway, another one
 tries again after 15 minutes: make sure that your own tools can safely run twice.
+
+## License
+
+[Apache 2.0](LICENSE)

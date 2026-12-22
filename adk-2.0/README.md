@@ -18,12 +18,7 @@ an agent that asks again if an answer is unclear.
 
 To run the demos, see the [main README](../README.md).
 
-> **[Diagram 5: the two ways side by side]**
-> Two panels. Left, "RequestInput: you decide": a straight line of boxes, "Create
-> interview", pause symbol "Wait for person", "Review", then a fork to "Approve" and
-> "Reject". Right, "LongRunningFunctionTool: the model decides": one large box "Agent" with
-> a brain, and two tools hanging from it, "request_interview" (with a pause symbol) and
-> "register_supplier", joined by dashed arrows labelled "if needed".
+![With RequestInput, you decide: create interview, wait for person, review, approve or reject. With LongRunningFunctionTool, the model decides: it calls request_interview and register_supplier if needed.](../images/two-ways.png)
 
 ## How they were built
 
@@ -76,11 +71,7 @@ interview and waiting are separate nodes, so that resuming never creates a secon
 
 Only `reviewer` uses a model. The rest is plain Python, and always runs the same way.
 
-> **[Diagram 6: the workflow]**
-> A graph: START, create_interview, wait_for_person (pause symbol, in another color),
-> check_deadline. From check_deadline, "expired" goes to handle_expired and "answered" to
-> reviewer (brain icon, the only one with a model). Then route_decision, with "approved" to
-> approve and "rejected" to reject.
+![create_interview, wait_for_person, check_deadline. If expired, handle_expired. If answered, reviewer, the only step that uses a model, then route_decision, which leads to approve or reject.](../images/workflow.png)
 
 ### 2B. `LongRunningFunctionTool`: the model asks
 
@@ -126,13 +117,7 @@ The agent does not sleep inside a process. The run ends, the session stays in Cl
 and Cloud Run can go down to zero instances. **An HTTP request wakes it up**, and the
 InputLayer webhook is one.
 
-> **[Diagram 7: sleeping and waking up on Cloud Run]**
-> Two moments, side by side. "1. Pause": a trigger (Pub/Sub icon) to Cloud Run "agent"; to
-> InputLayer, "create interview"; to Cloud SQL, "save session"; then Cloud Run greyed out,
-> "0 instances". "2. Resume": Person to InputLayer, "answers"; InputLayer to Cloud Run,
-> "webhook", starts an instance; Cloud SQL to Cloud Run, "session"; Cloud Run, "agent
-> continues". Dashed, as an option between InputLayer and Cloud Run: "Cloud Tasks or
-> Pub/Sub".
+![Pause: a trigger starts the agent on Cloud Run, which creates the interview, saves the session in Cloud SQL and goes down to 0 instances. Resume: the InputLayer webhook starts an instance, which loads the session and continues. Cloud Tasks or Pub/Sub are optional.](../images/cloud-run.png)
 
 | Google Cloud service | How it helps |
 |---|---|
