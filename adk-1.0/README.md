@@ -80,7 +80,7 @@ types.FunctionResponse(id=call_id, name="request_interview", response=interview)
 
 The id is what matters: it tells ADK which call this answers.
 
-![The agent creates the interview, saves the session and the call id, and sends the link. The process ends. After the person answers, a new process reads the answers, loads the session and resumes it with a FunctionResponse.](../images/pause-and-resume.png)
+![The agent creates the interview, saves the session and the call id, and sends the link. The process ends. After the person answers, the InputLayer webhook wakes the agent up, or the agent finds out by polling. A new process reads the answers, loads the session and resumes it with a FunctionResponse.](../images/pause-and-resume.png)
 
 ## Moving to ADK 2.x
 
