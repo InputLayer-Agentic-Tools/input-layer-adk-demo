@@ -13,7 +13,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("google.cloud.tasks_v2")
 
 from app import server, webhook
-from app.inputlayer import RateLimited
+from app.inputlayer import InterviewRefused, RateLimited
 from app.run import AlreadyClaimed
 
 SECRET = "whsec_test"
@@ -108,10 +108,18 @@ def test_the_public_service_has_a_single_route():
         ({"said": "Done."}, 200),
         (None, 200),
         (AlreadyClaimed("finished"), 200),
+        (InterviewRefused({"error": "not_found"}), 200),
         (AlreadyClaimed("already_claimed"), 503),
         (RateLimited(60), 503),
     ],
-    ids=["resumed", "not ready", "finished", "being resumed", "rate limited"],
+    ids=[
+        "resumed",
+        "not ready",
+        "finished",
+        "unknown",
+        "being resumed",
+        "rate limited",
+    ],
 )
 async def test_the_queue_only_comes_back_when_there_is_work_left(
     monkeypatch, result, status

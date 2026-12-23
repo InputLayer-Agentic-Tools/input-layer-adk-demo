@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 
-from app.inputlayer import RateLimited
+from app.inputlayer import InterviewRefused, RateLimited
 from app.run import AlreadyClaimed
 from app.services import build_runner
 
@@ -47,6 +47,11 @@ async def resume(interview_id: int) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail=error.reason) from None
     except RateLimited as error:
         raise HTTPException(status_code=503, detail=str(error)) from None
+    except InterviewRefused as error:
+        if error.payload.get("error") != "not_found":
+            raise
+        logger.warning("Interview %s is not of this agent", interview_id)
+        return {"status": "not_found"}
     if state is None:
         return {"status": "not_ready"}
     logger.info("Interview %s: %s", interview_id, state.get("said"))

@@ -114,10 +114,12 @@ retry gcloud run services add-iam-policy-binding expense-agent --region="$REGION
   --member="serviceAccount:$WEBHOOK_SA" --role=roles/run.invoker
 
 step "Webhook (public)"
+# InputLayer has no Google account, so the service checks the signature by itself. Many
+# organizations refuse --allow-unauthenticated, which would do the same.
 IMAGE=$(gcloud run services describe expense-agent --region="$REGION" \
   --format='value(spec.template.spec.containers[0].image)')
 gcloud run deploy expense-webhook --image="$IMAGE" --region="$REGION" \
-  --allow-unauthenticated --service-account="$WEBHOOK_SA" --max-instances=5 \
+  --no-invoker-iam-check --service-account="$WEBHOOK_SA" --max-instances=5 \
   --command=uvicorn --args=app.webhook:app,--host,0.0.0.0,--port,8080 \
   --set-env-vars="TASKS_QUEUE=$QUEUE,AGENT_URL=$AGENT_URL,QUEUE_SERVICE_ACCOUNT=$WEBHOOK_SA" \
   --set-secrets=INPUTLAYER_WEBHOOK_SECRET=expense-webhook-secret:latest

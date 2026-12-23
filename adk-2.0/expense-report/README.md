@@ -85,6 +85,9 @@ The first run creates nothing: it prints the address of your webhook. Set it in 
 InputLayer agent, put the secret you get in `.env`, as `INPUTLAYER_WEBHOOK_SECRET`, and
 run the script again. It takes a few minutes, and you can repeat it to update the code.
 
+Use one InputLayer agent for the cloud and another for your machine. The webhook of an
+agent receives all its interviews, and the cloud does not have your local sessions.
+
 ### Try it
 
 Open the private service in your machine, with your Google account:
