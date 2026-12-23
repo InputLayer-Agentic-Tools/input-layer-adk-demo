@@ -59,7 +59,11 @@ def render(state: dict[str, Any], images: dict[str, bytes | None]) -> str:
 def _total(state: dict[str, Any]) -> str:
     expenses = state["report"]["expenses"]
     before = sum(e["amount"] for e in expenses)
-    after = sum(rules.current(e, state)["amount"] for e in expenses)
+    after = sum(
+        rules.current(e, state)["amount"]
+        for e in expenses
+        if state["decisions"][e["id"]]["decision"] != "rejected"
+    )
     difference = round(after - before, 2)
     if not difference:
         return f'<div class="total"><strong>{_money(after)}</strong></div>'

@@ -237,7 +237,9 @@ async def test_an_expired_interview_pays_nothing_that_was_asked(
 
     rejected = dict.fromkeys(("taxi", "hotel", "dinner"), "rejected")
     assert decisions(state) == dict.fromkeys(IDS, "approved") | rejected
-    assert "Did not answer." in await new_process().report(state["session_id"])
+    page = await new_process().report(state["session_id"])
+    assert "Did not answer." in page
+    assert "<del>$1,011.65</del><strong>$329.15</strong>" in page
 
 
 async def test_the_model_cannot_finish_nor_ask_twice_while_it_waits(
