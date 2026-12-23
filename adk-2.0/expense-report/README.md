@@ -50,14 +50,7 @@ red) and after, with both images.
 In your machine, `watch` asks InputLayer for news. In the cloud nothing has to run during
 the wait: InputLayer calls you when the interview is over.
 
-```
-             POST /reports                        interview link
-   you ───────────────────▶ expense-agent ──────────────────────▶ employee
-                             (private) ▲                              │ answers
-                                       │ resume                       ▼
-                            Cloud Tasks queue ◀── expense-webhook ◀── InputLayer
-                                                     (public)
-```
+![Pause: your app starts the agent, a private Cloud Run service. It creates the interview in InputLayer, saves the session in Agent Platform and the files in Cloud Storage, and goes down to 0 instances. Resume: the person answers, and InputLayer sends a signed webhook to a public Cloud Run service, which puts the resume in Cloud Tasks. The queue calls the agent, which gets the answers from InputLayer, loads the session and saves the report.](../../images/cloud-run.png)
 
 | Part | Why |
 |---|---|

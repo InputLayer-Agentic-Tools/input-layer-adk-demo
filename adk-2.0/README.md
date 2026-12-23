@@ -113,30 +113,30 @@ app = App(
 
 ## On Cloud Run: who wakes up a sleeping agent?
 
-The agent does not sleep inside a process. The run ends, the session stays in Cloud SQL,
-and Cloud Run can go down to zero instances. **An HTTP request wakes it up**, and the
-InputLayer webhook is one.
+The agent does not sleep inside a process. The run ends, the session stays saved, and
+Cloud Run can go down to zero instances. **An HTTP request wakes it up**, and the
+InputLayer webhook is where that request begins.
 
-![Pause: a trigger starts the agent on Cloud Run, which creates the interview, saves the session in Cloud SQL and goes down to 0 instances. Resume: the InputLayer webhook starts an instance, which loads the session and continues. Cloud Tasks or Pub/Sub are optional.](../images/cloud-run.png)
+![Pause: your app starts the agent, a private Cloud Run service. It creates the interview in InputLayer, saves the session in Agent Platform and the files in Cloud Storage, and goes down to 0 instances. Resume: the person answers, and InputLayer sends a signed webhook to a public Cloud Run service, which puts the resume in Cloud Tasks. The queue calls the agent, which gets the answers from InputLayer, loads the session and saves the report.](../images/cloud-run.png)
 
-| Google Cloud service | How it helps |
-|---|---|
-| **Cloud Tasks** or **Pub/Sub** | Between the webhook and the resume. The webhook answers at once, and a failed resume is tried again |
-| **Cloud Scheduler** | Without a webhook: runs `python -m app.main watch --once` from time to time, as a Cloud Run job |
+This is the design we recommend for production, and [`expense-report`](expense-report/README.md#run-it-in-google-cloud)
+has it ready: `./deploy.sh` creates everything in your project. Three choices matter:
+
+- **Two services.** Only the webhook is public. It checks the signature and cannot read
+  any key, session or file. The agent is private.
+- **A queue in between.** The webhook answers at once, and Cloud Tasks waits up to 15
+  minutes for the agent and tries again if it fails.
+- **No database to manage.** Agent Platform keeps the paused sessions.
+
+Without a webhook, **Cloud Scheduler** can run `python -m app.main watch --once` from time
+to time, as a Cloud Run job.
 
 **The Pub/Sub trigger of ADK does not resume an agent.** It can start one, but it creates a
-new session for every message. Resuming needs the old session, which is what `store.py`
-remembers.
+new session for every message. Resuming needs the old session.
 
-### Before you deploy
+### The two demos of this page
 
-We ran these demos locally, not on Cloud Run. Check these points first:
-
-- **Secrets.** `agents-cli deploy` sends the values of `.env` to the service as plain
-  variables. Keep the keys in Secret Manager and pass them with `--secrets`.
-- **Public address.** The webhook needs one, but the same server also has the ADK web UI
-  and API. Do not open all of it: expose only `/inputlayer-webhook`, for example with a
-  load balancer.
-- **CPU after the answer.** The webhook answers first and resumes the agent afterwards.
-  Cloud Run may take the CPU away at that moment: use instance-based billing
-  (`--no-cpu-throttling`), or Cloud Tasks.
+We ran `request-input` and `long-running-tool` locally, not on Cloud Run. The scaffold
+prepared them for a single service with Cloud SQL. To deploy one, copy the design above,
+because that single server also has the ADK web UI and API, which must not be public, and
+`agents-cli deploy` sends the values of `.env` as plain variables instead of secrets.
