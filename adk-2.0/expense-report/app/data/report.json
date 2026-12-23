@@ -1,0 +1,58 @@
+{
+  "title": "Austin client visit",
+  "employee": "Dana Whitlock",
+  "company": "Fernhill Instruments",
+  "period": "March 10 to 12, 2026",
+  "currency": "USD",
+  "expenses": [
+    {
+      "id": "flight",
+      "date": "2026-03-10",
+      "category": "travel",
+      "description": "Flight to Austin",
+      "amount": 286.4,
+      "receipt_url": "https://raw.githubusercontent.com/InputLayer-Agentic-Tools/input-layer-adk-demo/main/samples/expense-report/attached/01-flight.png"
+    },
+    {
+      "id": "taxi",
+      "date": "2026-03-10",
+      "category": "travel",
+      "description": "Taxi from the airport to the hotel",
+      "amount": 38.5,
+      "receipt_url": "https://raw.githubusercontent.com/InputLayer-Agentic-Tools/input-layer-adk-demo/main/samples/expense-report/attached/02-taxi-wrong-ride.png",
+      "sample_answer_url": "https://raw.githubusercontent.com/InputLayer-Agentic-Tools/input-layer-adk-demo/main/samples/expense-report/to-send/taxi-march-10.png"
+    },
+    {
+      "id": "dinner",
+      "date": "2026-03-11",
+      "category": "meal",
+      "description": "Dinner",
+      "amount": 164.0,
+      "receipt_url": "https://raw.githubusercontent.com/InputLayer-Agentic-Tools/input-layer-adk-demo/main/samples/expense-report/attached/04-dinner.png"
+    },
+    {
+      "id": "lunch",
+      "date": "2026-03-11",
+      "category": "meal",
+      "description": "Lunch",
+      "amount": 18.75,
+      "receipt_url": "https://raw.githubusercontent.com/InputLayer-Agentic-Tools/input-layer-adk-demo/main/samples/expense-report/attached/05-lunch.png"
+    },
+    {
+      "id": "hotel",
+      "date": "2026-03-12",
+      "category": "hotel",
+      "description": "Marlow Hotel, 2 nights",
+      "amount": 480.0,
+      "receipt_url": "https://raw.githubusercontent.com/InputLayer-Agentic-Tools/input-layer-adk-demo/main/samples/expense-report/attached/03-hotel.png"
+    },
+    {
+      "id": "parking",
+      "date": "2026-03-12",
+      "category": "travel",
+      "description": "Airport parking",
+      "amount": 24.0,
+      "receipt_url": "https://raw.githubusercontent.com/InputLayer-Agentic-Tools/input-layer-adk-demo/main/samples/expense-report/attached/06-parking.png"
+    }
+  ]
+}
