@@ -14,9 +14,10 @@ The [sample report](app/data/report.json) has six expenses and three problems:
 
 Each expense is a named block of the interview, with its receipt next to the question.
 
-This is the report of a real run. Click to see all of it:
+This is the report of a real run. Dana corrected the hotel, but explained the difference with
+"I tried to make so extra money", and the agent refused the expense. Click to see all of it:
 
-<a href="../../images/expense-report.png"><img src="../../images/expense-report-preview.png" width="420" alt="Top of the final report: the total went from $1,011.65 to $939.65, five expenses are approved and a manager decides one. The taxi shows what the agent asked, and the wrong receipt next to the new one."></a>
+<a href="../../images/expense-report.png"><img src="../../images/expense-report-preview.png" width="420" alt="Top of the final report: the total went from $1,011.65 to $531.65. Four expenses are approved, a manager decides one, and the hotel is not paid."></a>
 
 ## Run it
 
