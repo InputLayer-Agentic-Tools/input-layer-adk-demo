@@ -4,10 +4,6 @@ An agent checks an expense report against the receipts and the policy of the com
 What it cannot solve alone it asks the employee, in **one** [InputLayer](https://input-layer.com)
 interview. Days later it resumes, checks the answers and writes the final report.
 
-> [!IMPORTANT]
-> This demo needs `client_reference`, `initial_value` and `claim_interview_request`, which
-> are not in the production API of InputLayer yet.
-
 The [sample report](app/data/report.json) has six expenses and three problems:
 
 | Expense | Problem | What the employee gets |
@@ -34,7 +30,8 @@ uv run python -m app.main start
 
 The agent reads the receipts, prints the link of the interview and **the process ends**.
 Open the link and answer as the employee. For the taxi, send
-[this receipt](../../samples/expense-report/to-send/taxi-march-10.png).
+[this receipt](../../samples/expense-report/to-send/taxi-march-10.png). Each interview counts
+in the monthly limit of your InputLayer plan.
 
 ```bash
 uv run python -m app.main watch

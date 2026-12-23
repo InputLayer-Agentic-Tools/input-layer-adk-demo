@@ -115,10 +115,15 @@ async def request_interview(
 
     asked = {k: dict(v) for k, v in state.get("asked", {}).items()}
     answers = {k: dict(v) for k, v in state.get("answers", {}).items()}
+    refused = {k: list(v) for k, v in state.get("refused", {}).items()}
     for problem in problems:
-        asked.setdefault(problem.expense_id, {})[problem.kind] = problem.message
         # A second question about the same thing waits for a new answer.
-        answers.get(problem.expense_id, {}).pop(problem.kind, None)
+        old = answers.get(problem.expense_id, {}).pop(problem.kind, None)
+        if old is not None:
+            before = asked[problem.expense_id][problem.kind]
+            refused.setdefault(problem.expense_id, []).append([before, str(old)])
+        asked.setdefault(problem.expense_id, {})[problem.kind] = problem.message
+    state["refused"] = refused
     state["asked"] = asked
     state["answers"] = answers
     state["interviews"] = state.get("interviews", 0) + 1

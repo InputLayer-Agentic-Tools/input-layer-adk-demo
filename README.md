@@ -7,7 +7,16 @@ chat, and may take days to answer.
 the person, show the questions, or keep a deadline. InputLayer does: your agent sends the
 questions, gets a link, and receives structured answers.
 
-These demos connect the two. The scenario is always the same: **registering a supplier**.
+These demos connect the two.
+
+**Start here: [`adk-2.0/expense-report`](adk-2.0/expense-report/README.md).** An agent checks
+an expense report, asks the employee about everything that does not match, and writes the
+final report with what changed. It uses the newest InputLayer features: answers already
+filled in, a reference that finds the paused session, and a claim that lets only one
+process resume it.
+
+The other three show each way to pause, with the same small scenario: **registering a
+supplier**.
 
 | Demo | ADK | Who decides to ask | How it pauses |
 |---|---|---|---|

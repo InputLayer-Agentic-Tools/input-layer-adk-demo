@@ -223,6 +223,7 @@ async def test_asks_again_only_about_the_bad_answer(
     inputlayer.answer(dinner_description="Dinner with Priya, delivery schedule")
     state = await new_process().resume(102)
     assert decisions(state)["dinner"] == "manager"
+    assert "“asdf”" in Path(state["report_path"]).read_text()
 
 
 async def test_an_expired_interview_pays_nothing_that_was_asked(

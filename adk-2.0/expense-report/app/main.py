@@ -28,12 +28,13 @@ POLL_SECONDS = 15
 
 
 def show(state: dict) -> None:
-    print(f"\n{state.get('said', '')}")
+    print(f"\n{state.get('said', '')}", flush=True)
     if path := state.get("report_path"):
         print(f"\nReport: {Path(path).as_uri()}")
     elif url := state.get("interview_url"):
-        print(f"\nPaused. {state['report']['employee']} answers here:\n{url}")
-        print("\nThis process ends now. Then run: uv run python -m app.main watch")
+        print(
+            f"\nPaused. {state['report']['employee']} answers here:\n{url}", flush=True
+        )
 
 
 async def watch(runner: ExpenseRunner) -> None:
@@ -71,7 +72,10 @@ async def main() -> None:
         Runner(app=adk_app, session_service=sessions), InputLayerClient()
     )
     if arguments.command == "start":
-        show(await runner.start(json.loads(arguments.report.read_text())))
+        state = await runner.start(json.loads(arguments.report.read_text()))
+        show(state)
+        if not state.get("report_path"):
+            print("\nThis process ends now. Then run: uv run python -m app.main watch")
     else:
         await watch(runner)
 

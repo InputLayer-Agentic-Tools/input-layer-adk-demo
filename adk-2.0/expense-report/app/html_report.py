@@ -109,6 +109,8 @@ def _talk(expense: dict[str, Any], state: dict[str, Any], decided: dict) -> str:
     answers = state.get("answers", {}).get(expense["id"], {})
     name = state["report"]["employee"].split()[0]
     lines = []
+    for message, answer in state.get("refused", {}).get(expense["id"], []):
+        lines += [("Agent asked", message), (f"{name} said", f"“{answer}”")]
     for kind, message in asked.items():
         lines.append(("Agent asked", message))
         if kind not in answers:
