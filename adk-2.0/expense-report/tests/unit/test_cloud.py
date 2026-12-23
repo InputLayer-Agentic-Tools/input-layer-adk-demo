@@ -136,11 +136,14 @@ async def test_the_queue_only_comes_back_when_there_is_work_left(
     assert response.status_code == status
 
 
-async def test_the_report_is_a_page_only_when_it_is_finished(monkeypatch):
+async def test_shows_the_report_or_the_link_that_still_waits(monkeypatch):
     async def report(session_id):
         return "<h1>Report</h1>" if session_id == "done" else None
 
-    runner = SimpleNamespace(report=report)
+    async def interview_url(session_id):
+        return "https://form.example/102"
+
+    runner = SimpleNamespace(report=report, interview_url=interview_url)
     monkeypatch.setattr(server.app.state, "runner", runner, raising=False)
     async with http(server.app) as client:
         done = await client.get("/reports/done")
@@ -150,3 +153,7 @@ async def test_the_report_is_a_page_only_when_it_is_finished(monkeypatch):
         "text/html; charset=utf-8",
     )
     assert waiting.status_code == 404
+    assert waiting.json()["detail"] == {
+        "status": "waiting",
+        "interview_url": "https://form.example/102",
+    }

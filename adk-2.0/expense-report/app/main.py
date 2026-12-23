@@ -7,6 +7,7 @@ watch: waits for the answers and resumes the agent, in a new process.
 import argparse
 import asyncio
 import json
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -23,7 +24,7 @@ POLL_SECONDS = 15
 
 
 async def show(runner: ExpenseRunner, state: dict) -> None:
-    print(f"\n{state.get('said', '')}", flush=True)
+    print(f"\n{state.get('said', '')}")
     if page := await runner.report(state["session_id"]):
         path = Path("output", state["session_id"], "report.html").resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -57,6 +58,7 @@ async def watch(runner: ExpenseRunner) -> None:
 
 
 async def main() -> None:
+    sys.stdout.reconfigure(line_buffering=True)  # also when the output is a file
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     start = commands.add_parser("start", help="check an expense report")

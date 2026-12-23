@@ -93,6 +93,13 @@ class ExpenseRunner:
         )
         return page.inline_data.data.decode() if page else None
 
+    async def interview_url(self, session_id: str) -> str | None:
+        """The link that the employee has to answer now."""
+        session = await self.runner.session_service.get_session(
+            app_name=self.runner.app_name, user_id=USER_ID, session_id=session_id
+        )
+        return session.state.get("interview_url") if session else None
+
     async def _continue(self, interview_id: int, claim: dict) -> dict[str, Any]:
         session_id, call_id = claim["client_reference"].split("/", 1)
         state = await self._state(session_id)

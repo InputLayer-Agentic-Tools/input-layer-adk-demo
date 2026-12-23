@@ -21,6 +21,11 @@ This is the report of a real run. Dana corrected the hotel, but explained the di
 
 ## Run it
 
+**The easy way:** open this repository in Claude Code and ask "Run the expense report demo".
+It [does the steps below](../../.claude/skills/run-expense-demo/SKILL.md) and calls you when
+it needs you.
+
+
 You need [uv](https://docs.astral.sh/uv/), a key of an
 [InputLayer](https://input-layer.com) agent and a
 [Gemini](https://aistudio.google.com/apikey) key.
@@ -102,6 +107,7 @@ curl -X POST localhost:8080/reports -H "Content-Type: application/json" -d @app/
 
 After about a minute you get the `session_id` and the `interview_url`. Answer the
 interview, wait a little and open `http://localhost:8080/reports/SESSION_ID`.
+While there is no report, that address shows the link that waits for an answer.
 
 If nothing happens, read what the agent said:
 

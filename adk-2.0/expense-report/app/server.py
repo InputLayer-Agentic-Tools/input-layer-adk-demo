@@ -62,5 +62,9 @@ async def resume(interview_id: int) -> dict[str, Any]:
 async def show(session_id: str) -> str:
     report = await app.state.runner.report(session_id)
     if report is None:
-        raise HTTPException(status_code=404, detail="No finished report here yet")
+        # The agent may have asked a second time, in a new interview.
+        url = await app.state.runner.interview_url(session_id)
+        raise HTTPException(
+            status_code=404, detail={"status": "waiting", "interview_url": url}
+        )
     return report

@@ -1,7 +1,7 @@
 # Sample receipts for the expense report
 
-Fictitious receipts for the expense report demo, which is on its way. When you try it, use
-these: you do not need any of your own.
+Fictitious receipts for the [expense report demo](../../adk-2.0/expense-report/README.md).
+When you try it, use these: you do not need any of your own.
 
 An employee came back from a trip and sent an expense report with six expenses. Three of
 them have a problem.

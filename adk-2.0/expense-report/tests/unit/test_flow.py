@@ -132,6 +132,7 @@ async def test_resumes_in_another_process_and_writes_the_report(
     model = script(monkeypatch, *PAUSE, *RESUME)
     await new_process().start(REPORT)
     assert await new_process().waiting() == [101]
+    assert await new_process().interview_url("unknown") is None
     assert await new_process().resume(101) is None
     inputlayer.answer(**GOOD_ANSWERS)
 

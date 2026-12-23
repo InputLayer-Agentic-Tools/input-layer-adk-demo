@@ -29,9 +29,24 @@ were built.
 
 ![The agent sends questions to InputLayer, gets a link and gives it to the person. The process ends. Days later the person answers, and InputLayer returns the answers to the same agent session.](images/interview-cycle.png)
 
-## Run a demo
+## Let a coding agent run it for you
 
-You need [uv](https://docs.astral.sh/uv/), the key of an InputLayer agent, and a
+Clone this repository, open it in [Claude Code](https://code.claude.com) and ask:
+
+> Run the expense report demo
+
+It prepares everything, runs the agent, waits for your answers and opens the final report.
+Then it can do the same in your Google Cloud project, and remove it all when you finish. You
+only fill in the keys, in a file that it does not read, and answer the interview. It asks
+before anything that costs money.
+
+The steps are in a [skill](.claude/skills/run-expense-demo/SKILL.md), in plain text. Other
+coding agents find it through [`AGENTS.md`](AGENTS.md).
+
+## Run a demo by hand
+
+The expense report has [its own steps](adk-2.0/expense-report/README.md#run-it). For the
+others, you need [uv](https://docs.astral.sh/uv/), the key of an InputLayer agent, and a
 [Google AI Studio key](https://aistudio.google.com/apikey).
 
 ```bash
