@@ -123,7 +123,7 @@ async def request_interview(
     state["answers"] = answers
     state["interviews"] = state.get("interviews", 0) + 1
     state["interview_id"] = created["id"]
-    state["interview_url"] = created["interviews"][0]["interview_url"]
+    state["interview_url"] = created["interview_url"]
     state["waiting"] = True
     count = len(blocks)
     remember(

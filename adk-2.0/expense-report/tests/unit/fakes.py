@@ -72,7 +72,7 @@ class FakeInputLayer:
             "finished": False,
         }
         url = f"https://form.example/{interview_id}"
-        return {"id": interview_id, "interviews": [{"interview_url": url}]}
+        return {"id": interview_id, "interview_url": url}
 
     def _claim(self, id: int) -> dict:
         interview = self.interviews[id]

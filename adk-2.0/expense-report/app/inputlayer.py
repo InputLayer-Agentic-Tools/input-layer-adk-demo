@@ -31,7 +31,7 @@ class InputLayerClient:
         self.transport = transport
 
     async def create_interview(self, **arguments: Any) -> dict[str, Any]:
-        """Returns `id` and `interviews`, with the link of each person."""
+        """Returns `id` and, for one person, `interview_url`."""
         return await self._call("create_interview_request", arguments)
 
     async def claim(self, interview_id: int) -> dict[str, Any]:
