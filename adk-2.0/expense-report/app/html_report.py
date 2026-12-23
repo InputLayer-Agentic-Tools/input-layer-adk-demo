@@ -19,10 +19,10 @@ TAGS = {
 }
 
 
-def render(state: dict[str, Any], folder: Path) -> str:
-    """`folder` has the receipts that were attached to the report, named by expense."""
+def render(state: dict[str, Any], images: dict[str, bytes | None]) -> str:
+    """`images` has both receipts, by file name, of each expense that got a new one."""
     report = state["report"]
-    items = [_item(expense, state, folder) for expense in report["expenses"]]
+    items = [_item(expense, state, images) for expense in report["expenses"]]
     history = "".join(
         f"<li><time>{_moment(at)}</time><span>{escape(text)}</span></li>"
         for at, text in state.get("history", [])
@@ -87,7 +87,7 @@ def _split(state: dict[str, Any]) -> str:
     return "".join(parts)
 
 
-def _item(expense: dict[str, Any], state: dict[str, Any], folder: Path) -> str:
+def _item(expense: dict[str, Any], state: dict[str, Any], images: dict) -> str:
     now = rules.current(expense, state)
     decided = state["decisions"][expense["id"]]
     css, name = TAGS[decided["decision"]]
@@ -98,7 +98,7 @@ def _item(expense: dict[str, Any], state: dict[str, Any], folder: Path) -> str:
         f'<span class="num">{_change(_money(expense["amount"]), _money(now["amount"]))}</span>'
         f'<span><span class="tag {css}">{name}</span></span></div>'
     )
-    detail = _talk(expense, state, decided) + _images(expense["id"], state, folder)
+    detail = _talk(expense, state, decided) + _receipts(expense["id"], state, images)
     if detail:
         detail = f'<div class="detail">{detail}</div>'
     return f'<section class="item">{row}{detail}</section>\n'
@@ -129,27 +129,26 @@ def _talk(expense: dict[str, Any], state: dict[str, Any], decided: dict) -> str:
     return f'<dl class="talk">{rows}</dl>'
 
 
-def _images(expense_id: str, state: dict[str, Any], folder: Path) -> str:
+def _receipts(expense_id: str, state: dict[str, Any], images: dict) -> str:
     sent = state.get("files", {}).get(expense_id)
     if not sent:
         return ""
     name = escape(state["report"]["employee"].split()[0])
-    before = _figure("old", folder / expense_id, "Before", "Attached to the report")
-    after = _figure("new", Path(sent), "After", f"Sent by {name} in the interview")
+    before = _figure("old", images[expense_id], "Before", "Attached to the report")
+    after = _figure("new", images[sent], "After", f"Sent by {name} in the interview")
     return f'<div class="receipts">{before}{after}</div>'
 
 
-def _figure(css: str, path: Path, title: str, caption: str) -> str:
+def _figure(css: str, content: bytes | None, title: str, caption: str) -> str:
     return (
-        f'<figure class="{css}"><div class="photo">{_picture(path, title)}</div>'
+        f'<figure class="{css}"><div class="photo">{_picture(content, title)}</div>'
         f"<figcaption><b>{title}</b>{caption}</figcaption></figure>"
     )
 
 
-def _picture(path: Path, title: str) -> str:
-    if not path.exists():
+def _picture(content: bytes | None, title: str) -> str:
+    if content is None:
         return "No file"
-    content = path.read_bytes()
     try:
         kind = receipts.mime_type(content)
     except receipts.UnsupportedFile:
@@ -172,4 +171,4 @@ def _money(value: float) -> str:
 
 def _moment(at: str) -> str:
     moment = datetime.fromisoformat(at)
-    return f"{moment:%b} {moment.day}, {moment.hour % 12 or 12}:{moment:%M %p}"
+    return f"{moment:%b} {moment.day}, {moment.hour % 12 or 12}:{moment:%M %p %Z}"

@@ -12,6 +12,15 @@ dependencies = [
     "httpx>=0.28,<1",
 ]
 
+[project.optional-dependencies]
+cloud = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "google-cloud-agentplatform[agent-engines]>=2.2,<3",
+    "google-cloud-storage>=2.18,<4",
+    "google-cloud-tasks>=2.18,<3",
+]
+
 [dependency-groups]
 dev = ["pytest>=9.0.2,<10.0.0", "pytest-asyncio>=1.0.0,<2.0.0", "ruff>=0.4.6,<1.0.0"]
 

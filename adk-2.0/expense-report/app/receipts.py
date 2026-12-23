@@ -58,6 +58,15 @@ def mime_type(content: bytes) -> str:
     raise UnsupportedFile("Send a PNG, JPEG, WebP or PDF file.")
 
 
+def as_part(content: bytes) -> types.Part:
+    """How a file is stored: with the type of its content, whatever it is."""
+    try:
+        kind = mime_type(content)
+    except UnsupportedFile:
+        kind = "application/octet-stream"
+    return types.Part.from_bytes(data=content, mime_type=kind)
+
+
 async def read(content: bytes) -> Reading:
     part = types.Part.from_bytes(data=content, mime_type=mime_type(content))
     async with genai.Client().aio as client:

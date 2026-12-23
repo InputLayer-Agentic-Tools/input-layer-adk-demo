@@ -12,7 +12,7 @@ from google.genai import types
 
 from app import receipts
 from app.inputlayer import InputLayerClient
-from app.tools import output_dir, remember
+from app.tools import REPORT_FILE, remember
 
 DATA = Path(__file__).parent / "data"
 USER_ID = "finance"
@@ -20,7 +20,11 @@ RUN_SECONDS = 14 * 60  # a claim lasts 15 minutes
 
 
 class AlreadyClaimed(Exception):
-    """Another process is resuming the agent right now."""
+    """Another process is resuming the agent, or already did it."""
+
+    def __init__(self, reason: str):
+        self.reason = reason
+        super().__init__(reason)
 
 
 class ExpenseRunner:
@@ -74,10 +78,20 @@ class ExpenseRunner:
             app_name=self.runner.app_name, user_id=USER_ID
         )
         return [
-            s.state["interview_id"]
+            int(s.state["interview_id"])  # Agent Platform returns 101.0
             for s in found.sessions
-            if s.state.get("interview_id") and not s.state.get("report_path")
+            if s.state.get("interview_id") and not s.state.get("decisions")
         ]
+
+    async def report(self, session_id: str) -> str | None:
+        """The page of the final report, or None if there is not one yet."""
+        page = await self.runner.artifact_service.load_artifact(
+            app_name=self.runner.app_name,
+            user_id=USER_ID,
+            session_id=session_id,
+            filename=REPORT_FILE,
+        )
+        return page.inline_data.data.decode() if page else None
 
     async def _continue(self, interview_id: int, claim: dict) -> dict[str, Any]:
         session_id, call_id = claim["client_reference"].split("/", 1)
@@ -86,7 +100,7 @@ class ExpenseRunner:
             # Somebody did the work before and stopped just before saying so.
             return state
 
-        changes = await _read_answers(state, claim, output_dir(session_id))
+        changes = await self._read_answers(session_id, state, claim)
         # The files are already saved, and their links are not for the model to see.
         answers = [
             {k: a.get(k) for k in ("label", "text", "initial_value_changed")}
@@ -124,48 +138,49 @@ class ExpenseRunner:
         session = await self.runner.session_service.get_session(
             app_name=self.runner.app_name, user_id=USER_ID, session_id=session_id
         )
-        return dict(session.state)
+        return dict(session.state) | {"session_id": session_id}
+
+    async def _read_answers(
+        self, session_id: str, state: dict, claim: dict
+    ) -> dict[str, Any]:
+        """What changes in the state: the answers, by expense and kind of problem."""
+        answers = {k: dict(v) for k, v in state.get("answers", {}).items()}
+        files = dict(state.get("files", {}))
+        for answer in claim.get("answers", []):
+            expense_id, kind = answer["label"].split("_", 1)
+            if answer["answer"] in (None, "", []):
+                continue
+            value = answer["answer"]
+            if kind == "amount":
+                value = round(float(value), 2)
+            elif kind == "receipt":
+                files[expense_id] = f"{expense_id}-{claim['id']}"
+                # The link of the file expires within an hour, so it is downloaded now.
+                await self.runner.artifact_service.save_artifact(
+                    app_name=self.runner.app_name,
+                    user_id=USER_ID,
+                    session_id=session_id,
+                    filename=files[expense_id],
+                    artifact=receipts.as_part(await receipts.download(value["url"])),
+                )
+                value = value["name"]
+            else:
+                value = _plain(value)
+            answers.setdefault(expense_id, {})[kind] = value
+        first_name = state["report"]["employee"].split()[0]
+        event = (
+            f"{first_name} did not finish in time."
+            if claim["status"] == "expired"
+            else f"{first_name} answered. The agent resumed and checked the answers."
+        )
+        changes = {"answers": answers, "files": files, "waiting": False}
+        history = {"history": state["history"]}
+        remember(history, event)
+        return changes | history
 
 
 def _moved_on(state: dict[str, Any], interview_id: int) -> bool:
-    return bool(state.get("report_path")) or state["interview_id"] != interview_id
-
-
-async def _read_answers(state: dict, claim: dict, folder: Path) -> dict[str, Any]:
-    """What changes in the state: the answers, by expense and kind of problem."""
-    answers = {k: dict(v) for k, v in state.get("answers", {}).items()}
-    files = dict(state.get("files", {}))
-    for answer in claim.get("answers", []):
-        expense_id, kind = answer["label"].split("_", 1)
-        if answer["answer"] in (None, "", []):
-            continue
-        value = answer["answer"]
-        if kind == "amount":
-            value = round(float(value), 2)
-        elif kind == "receipt":
-            files[expense_id] = await _save(
-                value, folder / f"{expense_id}-{claim['id']}"
-            )
-            value = value["name"]
-        else:
-            value = _plain(value)
-        answers.setdefault(expense_id, {})[kind] = value
-    first_name = state["report"]["employee"].split()[0]
-    event = (
-        f"{first_name} did not finish in time."
-        if claim["status"] == "expired"
-        else f"{first_name} answered. The agent resumed and checked the answers."
-    )
-    changes = {"answers": answers, "files": files, "waiting": False}
-    history = {"history": state["history"]}
-    remember(history, event)
-    return changes | history
-
-
-async def _save(file: dict[str, str], path: Path) -> str:
-    """The link of the file expires within an hour, so it is downloaded now."""
-    path.write_bytes(await receipts.download(file["url"]))
-    return str(path)
+    return bool(state.get("decisions")) or state["interview_id"] != interview_id
 
 
 def _plain(text: str) -> str:

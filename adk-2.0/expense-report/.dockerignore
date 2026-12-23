@@ -1,0 +1,7 @@
+# Only what the image needs. Your .env never leaves this folder.
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!app
+**/__pycache__

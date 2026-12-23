@@ -45,6 +45,79 @@ red) and after, with both images.
 - **Answer nonsense** in the dinner. The agent asks once more, only about the dinner.
 - **Run `watch` in two terminals**, then answer. Only one of them resumes the agent.
 
+## Run it in Google Cloud
+
+In your machine, `watch` asks InputLayer for news. In the cloud nothing has to run during
+the wait: InputLayer calls you when the interview is over.
+
+```
+             POST /reports                        interview link
+   you ───────────────────▶ expense-agent ──────────────────────▶ employee
+                             (private) ▲                              │ answers
+                                       │ resume                       ▼
+                            Cloud Tasks queue ◀── expense-webhook ◀── InputLayer
+                                                     (public)
+```
+
+| Part | Why |
+|---|---|
+| **`expense-webhook`**, public Cloud Run service | Checks the signature and queues the resume. It answers at once and cannot read any key, session or file |
+| **Cloud Tasks** | Calls the agent, for up to 15 minutes, and tries again if it fails |
+| **`expense-agent`**, private Cloud Run service | Runs the agent. Only the queue and you can call it |
+| **Agent Platform Sessions** | Keeps the paused session, with no database to manage |
+| **Cloud Storage** | Keeps the receipts and the reports |
+| **Secret Manager** | Keeps the keys |
+
+Both services go down to zero instances while the employee thinks. The agent code is the
+same: [`app/services.py`](app/services.py) only changes where sessions and files live.
+
+### Deploy
+
+You need the [gcloud CLI](https://cloud.google.com/sdk/docs/install), signed in, and a
+project with billing. Create one just for the demo, so that removing it is one command.
+**These resources are paid**, although a few runs cost very little.
+
+```bash
+./deploy.sh YOUR_PROJECT_ID
+```
+
+The first run creates nothing: it prints the address of your webhook. Set it in your
+InputLayer agent, put the secret you get in `.env`, as `INPUTLAYER_WEBHOOK_SECRET`, and
+run the script again. It takes a few minutes, and you can repeat it to update the code.
+
+### Try it
+
+Open the private service in your machine, with your Google account:
+
+```bash
+gcloud run services proxy expense-agent --project=YOUR_PROJECT_ID --region=us-central1
+```
+
+In another terminal, send the report:
+
+```bash
+curl -X POST localhost:8080/reports -H "Content-Type: application/json" -d @app/data/report.json
+```
+
+After about a minute you get the `session_id` and the `interview_url`. Answer the
+interview, wait a little and open `http://localhost:8080/reports/SESSION_ID`.
+
+If nothing happens, read what the agent said:
+
+```bash
+gcloud run services logs read expense-agent --project=YOUR_PROJECT_ID --region=us-central1
+```
+
+### Remove everything
+
+If the project was only for the demo, this deletes it with all its resources:
+
+```bash
+gcloud projects delete YOUR_PROJECT_ID
+```
+
+Remove the webhook from your InputLayer agent too.
+
 ## How it works
 
 1. `request_interview` is a `LongRunningFunctionTool`. It creates the interview and returns
@@ -67,6 +140,8 @@ red) and after, with both images.
 | [`app/receipts.py`](app/receipts.py) | From an image to a few fields |
 | [`app/inputlayer.py`](app/inputlayer.py) | The calls to InputLayer |
 | [`app/html_report.py`](app/html_report.py) | The final report |
+| [`app/services.py`](app/services.py) | Where sessions and files live, in your machine and in the cloud |
+| [`app/webhook.py`](app/webhook.py), [`app/server.py`](app/server.py) | The public and the private service |
 
 Three choices worth copying:
 
@@ -77,6 +152,9 @@ Three choices worth copying:
   conversation gets only the seller, the date and the total.
 - **Files are downloaded when the agent resumes.** Their links expire within an hour.
 
+The queue does not replace the claim. InputLayer can send a webhook twice, and Cloud Tasks
+can deliver a task twice: only the claim makes sure that the agent resumes once.
+
 If the action after the interview must never repeat, such as a payment, also use the id of
 the interview as its idempotency key: a process can die between paying and finishing.
 
@@ -85,5 +163,5 @@ the interview as its idempotency key: a process can die between paying and finis
 They use a scripted model and a simulated InputLayer, so they need no key.
 
 ```bash
-uv run pytest
+uv run --extra cloud pytest
 ```

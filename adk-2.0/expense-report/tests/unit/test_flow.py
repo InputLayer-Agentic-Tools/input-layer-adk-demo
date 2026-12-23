@@ -1,9 +1,9 @@
 import asyncio
 import json
-from pathlib import Path
 
 import pytest
 from fakes import FakeInputLayer, ScriptedModel
+from google.adk.artifacts.file_artifact_service import FileArtifactService
 from google.adk.runners import Runner
 from google.adk.sessions.database_session_service import DatabaseSessionService
 from google.genai import types
@@ -64,7 +64,6 @@ RESUME = [call("read_receipts", expense_ids=["taxi"]), finish(), "Done."]
 def inputlayer(monkeypatch, tmp_path):
     fake = FakeInputLayer()
     monkeypatch.setenv("INPUTLAYER_API_KEY", "idx_test")
-    monkeypatch.setenv("OUTPUT_DIR", str(tmp_path / "output"))
     monkeypatch.setattr(tools, "InputLayerClient", fake.client)
 
     async def download(url: str) -> bytes:
@@ -87,7 +86,8 @@ def new_process(tmp_path, inputlayer):
 
     def build() -> ExpenseRunner:
         sessions = DatabaseSessionService(db_url=f"sqlite+aiosqlite:///{tmp_path}/t.db")
-        runner = Runner(app=agent.app, session_service=sessions)
+        files = FileArtifactService(tmp_path / "files")
+        runner = Runner(app=agent.app, session_service=sessions, artifact_service=files)
         return ExpenseRunner(runner, inputlayer.client())
 
     return build
@@ -141,7 +141,7 @@ async def test_resumes_in_another_process_and_writes_the_report(
     assert decisions(state) == expected
     assert await new_process().waiting() == []
     assert inputlayer.calls[-2:] == ["claim", "finish"]
-    page = Path(state["report_path"]).read_text()
+    page = await new_process().report(state["session_id"])
     assert "<del>$480.00</del><ins>$408.00</ins>" in page
     assert "<del>$1,011.65</del><strong>$939.65</strong>" in page
     assert "<del>Dinner</del><ins>Dinner with Priya &amp; Tom" in page
@@ -200,7 +200,7 @@ async def test_a_process_that_died_before_finishing_does_not_repeat_the_work(
     model = script(monkeypatch)
     state = await new_process().resume(101)
 
-    assert state["report_path"]
+    assert state["decisions"]
     assert model.requests == []
     assert inputlayer.interviews[101]["finished"]
 
@@ -223,7 +223,7 @@ async def test_asks_again_only_about_the_bad_answer(
     inputlayer.answer(dinner_description="Dinner with Priya, delivery schedule")
     state = await new_process().resume(102)
     assert decisions(state)["dinner"] == "manager"
-    assert "“asdf”" in Path(state["report_path"]).read_text()
+    assert "“asdf”" in await new_process().report(state["session_id"])
 
 
 async def test_an_expired_interview_pays_nothing_that_was_asked(
@@ -237,7 +237,7 @@ async def test_an_expired_interview_pays_nothing_that_was_asked(
 
     rejected = dict.fromkeys(("taxi", "hotel", "dinner"), "rejected")
     assert decisions(state) == dict.fromkeys(IDS, "approved") | rejected
-    assert "Did not answer." in Path(state["report_path"]).read_text()
+    assert "Did not answer." in await new_process().report(state["session_id"])
 
 
 async def test_the_model_cannot_finish_nor_ask_twice_while_it_waits(
@@ -248,5 +248,5 @@ async def test_the_model_cannot_finish_nor_ask_twice_while_it_waits(
     state = await new_process().start(REPORT)
 
     assert model.replies == []
-    assert "report_path" not in state
+    assert "decisions" not in state
     assert len(inputlayer.created) == 1

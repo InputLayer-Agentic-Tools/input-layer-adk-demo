@@ -2,12 +2,11 @@
 
 import asyncio
 import html
-import os
 from datetime import datetime
-from pathlib import Path
 from typing import Any, Literal
 
 from google.adk.tools import ToolContext
+from google.genai import types
 from pydantic import BaseModel, Field
 
 from app import receipts, rules
@@ -15,6 +14,7 @@ from app.html_report import render
 from app.inputlayer import InputLayerClient, InterviewRefused
 
 MAX_INTERVIEWS = 2
+REPORT_FILE = "report.html"
 
 
 class Problem(BaseModel):
@@ -47,15 +47,13 @@ async def read_receipts(expense_ids: list[str], tool_context: ToolContext) -> di
     if unknown := [i for i in expense_ids if i not in expenses]:
         return {"error": f"Unknown expenses: {unknown}"}
 
-    folder = output_dir(tool_context.session.id)
-
     async def read(expense_id: str) -> dict[str, Any]:
-        path = Path(state.get("files", {}).get(expense_id) or folder / expense_id)
+        name = state.get("files", {}).get(expense_id, expense_id)
         try:
-            if not path.exists():
-                url = expenses[expense_id]["receipt_url"]
-                path.write_bytes(await receipts.download(url))
-            content = path.read_bytes()
+            content = await _load(name, tool_context)
+            if content is None:
+                content = await receipts.download(expenses[expense_id]["receipt_url"])
+                await tool_context.save_artifact(name, receipts.as_part(content))
             return (await receipts.read(content)).model_dump()
         except receipts.UnsupportedFile as error:
             nothing = receipts.Reading(
@@ -138,7 +136,7 @@ async def request_interview(
     return {"status": "pending", "interview_request_id": created["id"]}
 
 
-def finish_report(
+async def finish_report(
     decisions: list[ExpenseDecision], tool_context: ToolContext
 ) -> dict[str, Any]:
     """Decides every expense and writes the final report.
@@ -164,10 +162,14 @@ def finish_report(
     }
     remember(state, "The agent finished the report.")
 
-    folder = output_dir(tool_context.session.id)
-    path = folder / "report.html"
-    path.write_text(render(state.to_dict(), folder), encoding="utf-8")
-    state["report_path"] = str(path)
+    images = {}
+    for expense_id, sent in state.get("files", {}).items():
+        for name in (expense_id, sent):
+            images[name] = await _load(name, tool_context)
+    page = render(state.to_dict(), images).encode()
+    await tool_context.save_artifact(
+        REPORT_FILE, types.Part.from_bytes(data=page, mime_type="text/html")
+    )
     return {"status": "finished", "decisions": state["decisions"]}
 
 
@@ -204,12 +206,11 @@ def _questions(expense: dict[str, Any], problem: Problem, first: bool) -> list[d
     return [question | {"type": "LT", "question": "Please explain this expense."}]
 
 
-def output_dir(session_id: str) -> Path:
-    folder = Path(os.getenv("OUTPUT_DIR") or "output") / session_id
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder.resolve()
+async def _load(name: str, tool_context: ToolContext) -> bytes | None:
+    part = await tool_context.load_artifact(name)
+    return part.inline_data.data if part else None
 
 
 def remember(state: Any, text: str) -> None:
-    now = datetime.now().isoformat(timespec="minutes")
+    now = datetime.now().astimezone().isoformat(timespec="minutes")
     state["history"] = [*state.get("history", []), [now, text]]
