@@ -106,7 +106,8 @@ Copy this folder into your project. It is the same in every demo (`./check_copie
 interview, but nothing would wake it up. An MCP tool returns at once, like any other tool.
 
 **What if the person never answers?** The interview expires (7 days by default) and the
-agent is resumed with `status: expired` and the answers of whoever finished.
+agent is resumed with `status: expired` and the answers of whoever finished. If you cancel
+the interview, the same happens with `status: canceled`. Neither one is an approval.
 
 **Can the same answer resume the agent twice?** No. A session is reserved before it is
 resumed, so a repeated webhook does nothing. If the process dies halfway, another one

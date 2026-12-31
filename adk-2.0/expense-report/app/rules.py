@@ -29,7 +29,7 @@ def decide(
     if decision != "approved":
         return decision, reason
     if unanswered(expense["id"], state):
-        return "rejected", "The employee did not answer in time."
+        return "rejected", "The employee did not answer."
 
     now = current(expense, state)
     receipt = state.get("readings", {}).get(expense["id"])

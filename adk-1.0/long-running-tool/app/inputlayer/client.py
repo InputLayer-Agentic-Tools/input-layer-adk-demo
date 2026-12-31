@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 
 DEFAULT_URL = "https://api.input-layer.com/mcp"
-FINAL_STATUSES = {"completed", "expired"}
+FINAL_STATUSES = {"completed", "expired", "canceled"}
 
 
 class InterviewRefused(Exception):
@@ -43,7 +43,7 @@ class InputLayerClient:
         return await self._call("create_interview_request", arguments)
 
     async def get_interview(self, interview_id: int) -> dict[str, Any]:
-        """Returns `status` and, once it is completed or expired, `answers`."""
+        """Returns `status` and, once it is in FINAL_STATUSES, `answers`."""
         return await self._call("get_interview_request", {"id": interview_id})
 
     async def _call(self, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:

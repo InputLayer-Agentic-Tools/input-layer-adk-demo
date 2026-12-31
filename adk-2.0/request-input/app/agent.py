@@ -40,7 +40,11 @@ root_agent = Workflow(
         ("START", nodes.create_interview, nodes.wait_for_person, nodes.check_deadline),
         (
             nodes.check_deadline,
-            {"expired": nodes.handle_expired, "answered": reviewer},
+            {
+                "expired": nodes.handle_expired,
+                "canceled": nodes.handle_canceled,
+                "answered": reviewer,
+            },
         ),
         (reviewer, nodes.route_decision),
         (nodes.route_decision, {"approved": nodes.approve, "rejected": nodes.reject}),

@@ -74,6 +74,7 @@ async def request_interview(
 
     It pauses you until the employee answers, which can take days. You are then resumed
     with the answers. If `status` is `expired`, the employee did not finish in time.
+    If it is `canceled`, the interview was called off.
 
     Args:
         problems: Everything that needs the employee. An expense can have several.

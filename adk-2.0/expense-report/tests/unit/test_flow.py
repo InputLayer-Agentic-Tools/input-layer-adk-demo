@@ -227,12 +227,16 @@ async def test_asks_again_only_about_the_bad_answer(
     assert "“asdf”" in await new_process().report(state["session_id"])
 
 
-async def test_an_expired_interview_pays_nothing_that_was_asked(
-    monkeypatch, inputlayer, new_process
+@pytest.mark.parametrize(
+    "status, event",
+    [("expired", "did not finish in time."), ("canceled", "was canceled.")],
+)
+async def test_an_interview_without_answers_pays_nothing_that_was_asked(
+    monkeypatch, inputlayer, new_process, status, event
 ):
     script(monkeypatch, *PAUSE, finish(), "Done.")
     await new_process().start(REPORT)
-    inputlayer.answer(status="expired")
+    inputlayer.answer(status=status)
 
     state = await new_process().resume(101)
 
@@ -240,6 +244,7 @@ async def test_an_expired_interview_pays_nothing_that_was_asked(
     assert decisions(state) == dict.fromkeys(IDS, "approved") | rejected
     page = await new_process().report(state["session_id"])
     assert "Did not answer." in page
+    assert event in page
     assert "<del>$1,011.65</del><strong>$329.15</strong>" in page
 
 
