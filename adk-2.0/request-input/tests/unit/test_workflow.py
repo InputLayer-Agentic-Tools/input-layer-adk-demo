@@ -71,14 +71,18 @@ async def test_waits_for_the_person_and_decides(
     assert await new_process().store.waiting() == []
 
 
-async def test_expired_interview_ends_without_the_model(
-    monkeypatch, inputlayer, new_process
+@pytest.mark.parametrize(
+    "status, message",
+    [("expired", "did not answer in time"), ("canceled", "was canceled")],
+)
+async def test_interview_without_answers_ends_without_the_model(
+    monkeypatch, inputlayer, new_process, status, message
 ):
     model = script(monkeypatch)
     await new_process().start("u", "s", "Acme")
-    inputlayer.finish(101, status="expired")
+    inputlayer.finish(101, status=status)
 
     said = await new_process().resume_if_answered(101)
 
-    assert "did not answer in time" in said
+    assert message in said
     assert not model.requests

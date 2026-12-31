@@ -111,6 +111,18 @@ class TestResume:
         assert (response.id, response.name) == ("call-1", "request_interview")
         assert response.response == inputlayer.interviews[1]
 
+    @pytest.mark.parametrize("status", ["expired", "canceled"])
+    async def test_an_interview_without_answers_also_resumes(
+        self, bridge, inputlayer, status
+    ):
+        await bridge.store.save(pending())
+        inputlayer.finish(1, status=status)
+
+        assert await bridge.resume_if_answered(1) == "resumed"
+
+        assert bridge.resumed[0].response["status"] == status
+        assert await bridge.store.waiting() == []
+
     async def test_failure_puts_the_interview_back(
         self, bridge, inputlayer, monkeypatch
     ):

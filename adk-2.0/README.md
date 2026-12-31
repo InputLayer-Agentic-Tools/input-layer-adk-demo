@@ -50,7 +50,14 @@ We then changed four things in the generated code:
 ```python
 edges=[
     ("START", create_interview, wait_for_person, check_deadline),
-    (check_deadline, {"expired": handle_expired, "answered": reviewer}),
+    (
+        check_deadline,
+        {
+            "expired": handle_expired,
+            "canceled": handle_canceled,
+            "answered": reviewer,
+        },
+    ),
     (reviewer, route_decision),
     (route_decision, {"approved": approve, "rejected": reject}),
 ]
@@ -72,6 +79,9 @@ interview and waiting are separate nodes, so that resuming never creates a secon
 Only `reviewer` uses a model. The rest is plain Python, and always runs the same way.
 
 ![create_interview, wait_for_person, check_deadline. If expired, handle_expired. If answered, reviewer, the only step that uses a model, then route_decision, which leads to approve or reject.](../images/workflow.png)
+
+The image leaves out one route: a canceled interview goes to `handle_canceled`, and ends
+there without registering anything.
 
 ### 2B. `LongRunningFunctionTool`: the model asks
 

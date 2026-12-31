@@ -77,7 +77,7 @@ class FakeInputLayer:
     def _claim(self, id: int) -> dict:
         interview = self.interviews[id]
         refused = {"id": id, "claimed": False}
-        if interview["status"] not in ("completed", "expired"):
+        if interview["status"] not in ("completed", "expired", "canceled"):
             return refused | {"reason": "not_ready"}
         if interview["finished"]:
             return refused | {"reason": "finished"}

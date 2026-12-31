@@ -175,11 +175,11 @@ class ExpenseRunner:
                 value = _plain(value)
             answers.setdefault(expense_id, {})[kind] = value
         first_name = state["report"]["employee"].split()[0]
-        event = (
-            f"{first_name} did not finish in time."
-            if claim["status"] == "expired"
-            else f"{first_name} answered. The agent resumed and checked the answers."
-        )
+        event = {
+            "completed": f"{first_name} answered. The agent resumed and checked the answers.",
+            "expired": f"{first_name} did not finish in time.",
+            "canceled": f"The interview of {first_name} was canceled.",
+        }[claim["status"]]
         changes = {"answers": answers, "files": files, "waiting": False}
         history = {"history": state["history"]}
         remember(history, event)

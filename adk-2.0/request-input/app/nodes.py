@@ -67,14 +67,18 @@ def wait_for_person(node_input: dict[str, Any]):
 
 
 def check_deadline(node_input: dict[str, Any]) -> Event:
-    if node_input["status"] == "expired":
-        return Event(output=node_input, route="expired")
+    if node_input["status"] != "completed":  # expired or canceled
+        return Event(output=node_input, route=node_input["status"])
     answers = {a["label"]: a["answer"] for a in node_input["answers"]}
     return Event(output=json.dumps(answers), route="answered")
 
 
 def handle_expired(node_input: dict[str, Any]):
     yield Event(message="The supplier did not answer in time. Nothing was registered.")
+
+
+def handle_canceled(node_input: dict[str, Any]):
+    yield Event(message="The interview was canceled. Nothing was registered.")
 
 
 def route_decision(node_input: dict[str, Any]) -> Event:

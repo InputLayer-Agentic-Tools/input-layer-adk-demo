@@ -32,7 +32,8 @@ async def request_interview(interview: Interview) -> dict[str, Any]:
 
     Creates an interview and pauses you until the person answers, which can take days.
     You are then resumed with the answers. Ask everything you need in one interview.
-    If `status` is `expired`, the person did not finish in time.
+    If `status` is `expired`, the person did not finish in time. If it is `canceled`,
+    the interview was called off.
 
     Args:
         interview: Who will answer and what to ask.
