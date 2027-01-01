@@ -78,10 +78,7 @@ interview and waiting are separate nodes, so that resuming never creates a secon
 
 Only `reviewer` uses a model. The rest is plain Python, and always runs the same way.
 
-![create_interview, wait_for_person, check_deadline. If expired, handle_expired. If answered, reviewer, the only step that uses a model, then route_decision, which leads to approve or reject.](../images/workflow.png)
-
-The image leaves out one route: a canceled interview goes to `handle_canceled`, and ends
-there without registering anything.
+![create_interview, wait_for_person, check_deadline. If expired, handle_expired. If canceled, handle_canceled. If answered, reviewer, the only step that uses a model, then route_decision, which leads to approve or reject.](../images/workflow.png)
 
 ### 2B. `LongRunningFunctionTool`: the model asks
 
